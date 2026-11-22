@@ -158,7 +158,7 @@ Offline mode needs `localhost` or HTTPS (browsers only allow service workers the
 The app shows farmer-facing text in English, Luganda, Kiswahili and Ateso (pick in the header).
 NASA, dataset names, units and numbers are never translated; technical panels may stay in English.
 Text lives in `backend/farm_twin/locales/<code>.json`; anything missing falls back to English.
-Luganda, Kiswahili and Ateso are machine translations by Sunbird AI (Sunflower), marked "draft" in the app until native speakers review them.
+Luganda, Kiswahili and Ateso are machine translations by Sunbird AI (Sunflower), reviewed by native speakers on our team.
 
 ```bash
 python scripts/translations.py status          # coverage per language
