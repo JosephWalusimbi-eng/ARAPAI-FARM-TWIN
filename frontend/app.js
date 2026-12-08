@@ -404,12 +404,15 @@ function renderPass() {
         date: shortDate(paid.paid_at || paid.created_at), ref: String(paid.ref || "").slice(0, 8).toUpperCase() }))}</p>`;
     return;
   }
-  const sim = (load(LS.passInfo, null) || {}).momo_mode === "simulated";
+  const mode = (load(LS.passInfo, null) || {}).momo_mode || "simulated";
+  const sim = mode === "simulated";
+  const demo = mode !== "live";          // the simulator and MTN's test sandbox never move real money: say so first
   const offline = !ONLINE || navigator.onLine === false;
   const waiting = !!PASS_REF;
   el.className = "card pass";
   // N8: price, what it unlocks, how it works; N10: the steps are on the card, not in a help page.
   el.innerHTML = `<h2>${esc(t("pass.heading"))}: ${esc(passPrice())}</h2>
+    ${demo ? `<p class="demo" role="note">${esc(t("pass.demo"))}</p>` : ""}
     <p>${esc(t("pass.what", { price: passPrice(), season: passSeasonText() }))}</p>
     <p class="note">${esc(t("pass.steps", { season: passSeasonText() }))}</p>
     <p class="note">${esc(t("pass.any_phone", { code: (load(LS.passInfo, null) || {}).ussd_code || "*384*2026#" }))}</p>
@@ -423,8 +426,8 @@ function renderPass() {
                    <button id="pass-restore" class="link"${offline || PASS_BUSY ? " disabled" : ""}>${esc(t("pass.restore"))}</button>`}
     </div>
     <p id="pass-msg" class="pmsg${waiting ? " busy" : ""}" role="status" aria-live="polite">${esc(offline && !waiting ? t("pass.offline") : PASS_MSG)}</p>
-    ${waiting && sim ? `<p class="note">Prototype: Mobile Money is simulated here. <button id="pass-ok" class="link">Approve (test PIN)</button> ·
-      <button id="pass-no" class="link">Reject</button></p>` : ""}`;
+    ${waiting && sim ? `<p class="demo">${esc(t("pass.demo_waiting"))}</p>
+      <div class="bactions"><button id="pass-ok" class="save">Approve</button><button id="pass-no" class="more">Reject</button></div>` : ""}`;
   if ($("pass-pay")) $("pass-pay").addEventListener("click", payPass);
   if ($("pass-restore")) $("pass-restore").addEventListener("click", restorePass);
   if ($("pass-cancel")) $("pass-cancel").addEventListener("click", cancelPass);
@@ -462,7 +465,8 @@ async function payPass() {
     PASS_BUSY = false;
     if (!res.ok) { PASS_MSG = res.status === 422 ? t("pass.bad_phone") : t("pass.error"); renderPass(); return; }   // N9: no server text
     PASS_REF = body.ref; PASS_FOR = body.phone;
-    PASS_MSG = t("pass.waiting", { price: passPrice(), phone: showPhone(body.phone) });
+    // in the demo nothing reaches a real phone, so don't say it did
+    PASS_MSG = (load(LS.passInfo, null) || {}).momo_mode === "simulated" ? "" : t("pass.waiting", { price: passPrice(), phone: showPhone(body.phone) });
     renderPass();
     pollPass(0);
   } catch (e) { PASS_BUSY = false; PASS_MSG = navigator.onLine === false ? t("pass.offline") : t("pass.error"); renderPass(); }

@@ -297,6 +297,8 @@
     "best.why": "Best of {n} plans we compared. In a dry year it is number {dry}.",
     "best.see_all": "See all plans",
     "pass.heading": "Full season advice",
+    "pass.demo": "Demo version: no real money is taken. Paying here is a simulation, so you can try every part of the app for free.",
+    "pass.demo_waiting": "Demo: no request is sent to a real phone and no money is taken. Press Approve to see what a farmer sees after paying, or Reject to see a failed payment.",
     "pass.what": "The best plan is free. For {price} you unlock the full ranking, the comparison under dry, wet and hot seasons, the farm map and plan updates for {season}.",
     "pass.steps": "How it works: enter your MTN number, approve the payment on your phone with your Mobile Money PIN, and this app stays unlocked for {season}, even without internet.",
     "pass.phone": "Your MTN Mobile Money number",
