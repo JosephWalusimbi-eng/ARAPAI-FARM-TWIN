@@ -42,7 +42,7 @@ def buy(phone=PHONE, channel="app", approve=True, today=None):
 
 def test_one_price_for_every_phone():
     assert seasonpass.price_text() == "UGX 500"
-    assert "2. Season pass (UGX 500)" in dial("")
+    assert "2. Full season advice (UGX 500)" in dial("")
     assert seasonpass.info()["price"] == "UGX 500"
 
 
@@ -70,7 +70,7 @@ def test_paid_on_the_app_sends_a_receipt_once_and_restores_by_number():
     assert seasonpass.check(p["ref"])["paid_at"]
     seasonpass.check(p["ref"])                                     # checking again must not send again
     inbox = sms_gateway.inbox(PHONE)
-    assert len(inbox) == 1 and inbox[0]["text"].startswith("Season pass ") and "UGX 500" in inbox[0]["text"]
+    assert len(inbox) == 1 and inbox[0]["text"].startswith("Full season advice ") and "UGX 500" in inbox[0]["text"]
     assert "ARAPAI FARM TWIN plan" in inbox[0]["text"] and "choose 2" in inbox[0]["text"]
     assert seasonpass.active("0770 000009", today=dt.date(2026, 12, 20))["ref"] == p["ref"]   # typed the local way
     assert seasonpass.active(PHONE, today=dt.date(2027, 3, 15)) is None                        # next season: new pass
@@ -78,19 +78,19 @@ def test_paid_on_the_app_sends_a_receipt_once_and_restores_by_number():
 
 
 def test_rejected_on_a_basic_phone_gets_a_no_charge_sms():
-    assert dial("2").startswith("CON Season pass ") and "UGX 500" in dial("2")
+    assert dial("2").startswith("CON Full season advice ") and "UGX 500" in dial("2")
     assert dial("2*1").startswith("END Approve the UGX 500")
     ref = momo.SimulatedMomo().pending(store.msisdn(PHONE))[0]["ref"]
     momo.SimulatedMomo().decide(ref, False)
     assert seasonpass.check(ref)["status"] == "REJECTED"
     assert "No money was taken" in sms_gateway.inbox(PHONE)[0]["text"]
-    assert seasonpass.active(PHONE) is None and dial("2").startswith("CON Season pass ")
+    assert seasonpass.active(PHONE) is None and dial("2").startswith("CON Full season advice ")
     assert dial("2*2").startswith("END Cancelled")
 
 
 def test_a_pass_bought_on_the_app_works_on_the_basic_phone():
     buy(channel="app")
-    assert dial("2").startswith("CON Season pass") and "1. My plan by SMS" in dial("2")
+    assert dial("2").startswith("CON Full season advice") and "1. My plan by SMS" in dial("2")
     n = len(sms_gateway.inbox(PHONE))
     assert dial("2*1") == "END " + i18n.t("en", "ussd.pass_sent")
     assert dial("2*2") == "END " + i18n.t("en", "ussd.pass_sent")
@@ -110,7 +110,7 @@ def test_plan_update_from_a_basic_phone():
     assert store.phone_profile(PHONE)["previous_crop"] == "beans"
     assert sms_gateway.inbox(PHONE)[0]["text"].startswith("ARAPAI FARM TWIN plan, after beans")   # newest first
     assert dial("2*4*99") == "END " + i18n.t("en", "ussd.invalid")
-    assert dial("2*4").rstrip().endswith("0. Back") and dial("2*4*0").startswith("CON Season pass")
+    assert dial("2*4").rstrip().endswith("0. Back") and dial("2*4*0").startswith("CON Full season advice")
 
 
 def test_never_charged_twice():

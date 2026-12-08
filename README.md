@@ -127,13 +127,13 @@ Maize → Maize → Maize is always included as the control.
 
 All tunable constants are in `engine.EngineParams`; crop values are in `crops.py`.
 
-## Season pass: one price on every phone (USSD, SMS, MTN MoMo, smartphone)
+## Full season advice: one price on every phone (USSD, SMS, MTN MoMo, smartphone)
 
-Every farmer pays the same: **UGX 500 per farm per season**, paid with MTN Mobile Money, on any phone.
-The pass belongs to the phone number, so a household with a basic phone and a smartphone pays once.
+Every farmer pays the same for **full season advice**: **UGX 500 per farm per season**, paid with MTN Mobile Money, on any phone.
+The payment belongs to the phone number, so a household with a basic phone and a smartphone pays once.
 The best plan stays free everywhere (USSD menu 1, the app's top card), as do rain and soil.
 
-| The pass gives | Smartphone app | Basic phone (USSD menu 2, answers by SMS) |
+| Full season advice gives | Smartphone app | Basic phone (USSD menu 2, answers by SMS) |
 |---|---|---|
 | The plan, kept | Saved plans | Welcome SMS with receipt and plan; resent free any time |
 | Full ranking | All plans | 2nd and 3rd best plans |
@@ -142,13 +142,13 @@ The best plan stays free everywhere (USSD menu 1, the app's top card), as do rai
 | Farm map | Yes | Not possible by SMS |
 | Planting reminder | SMS | SMS |
 
-A pass covers the next planting season (for example Season A 2027); `seasonpass.py` has the rules.
-A farmer is never charged twice: a pass already paid on any phone, or a request still waiting on the
+It covers the next planting season (for example Season A 2027); `seasonpass.py` has the rules.
+A farmer is never charged twice: advice already paid for on any phone, or a request still waiting on the
 phone, is returned instead of a new charge. Run `python scripts/send_reminders.py` daily (cron) for the
 planting reminder, sent 14 days or fewer before the season starts.
 
 Open http://127.0.0.1:8000/simulator: a phone that dials the ARAPAI FARM TWIN USSD code, gets the
-menus in the farmer's language, buys the season pass with MTN MoMo and receives the SMS.
+menus in the farmer's language, buys full season advice with MTN MoMo and receives the SMS.
 The backend speaks the Africa's Talking callback format (`POST /ussd`, `POST /sms/incoming`); the app
 uses `GET /api/app/pass/info`, `POST /api/app/pass`, `GET /api/app/pass/{ref}` and `GET /api/app/pass/active?phone=`.
 SMS and MoMo are simulated by default; set `SMS_GATEWAY=africastalking` (+ `AT_USERNAME`,

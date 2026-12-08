@@ -85,7 +85,7 @@ def test_africas_talking_callbacks_over_http():
     ref = client.get(f"/api/sim/momo/pending?phone={PHONE}").json()["pending"][0]["ref"]
     assert client.post(f"/api/sim/momo/{ref}", json={"approve": True}).json()["status"] == "SUCCESSFUL"
     msgs = client.get(f"/api/sim/sms?phone={PHONE}").json()["messages"]
-    assert msgs and msgs[0]["text"].startswith("Season pass ")
+    assert msgs and msgs[0]["text"].startswith("Full season advice ")
     assert client.get(f"/api/payments/{ref}").json()["paid_at"]
     assert client.post("/sms/incoming", data={"from": PHONE, "to": "FARMTWIN", "text": "HELP"}).status_code == 200
     assert client.get("/simulator").status_code == 200
