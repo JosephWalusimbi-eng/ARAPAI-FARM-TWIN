@@ -31,7 +31,7 @@ def test_catalog_keys_and_placeholders_match_english(code):
 # Season-pass text added 8 Dec 2026 while Sunbird AI was unreachable: shown in English until it is
 # translated and reviewed. Delete this list once lg and sw have these rows.
 AWAITING_TRANSLATION = ("pass.", "ussd.main_pass", "ussd.next_pass", "ussd.pass_", "ussd.back",
-                        "sms.pass_", "sms.others_head", "sms.dry_", "momo.pass_message")
+                        "sms.pass_", "sms.others_head", "sms.dry_", "momo.pass_message", "rot.details_")
 
 
 @pytest.mark.parametrize("code", ["lg", "sw"])

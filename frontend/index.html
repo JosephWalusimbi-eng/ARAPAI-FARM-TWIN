@@ -172,10 +172,14 @@
     .pphone input { display: block; width: 100%; max-width: 320px; margin-top: 4px; font-size: 16px; padding: 8px; min-height: 44px;
                     box-sizing: border-box; border: 1px solid #c3c2b7; border-radius: 6px; }
     .lock { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fff4ce;
-            color: #5c4400; border-radius: 8px; padding: 10px 12px; margin: 8px 0; font-size: 14px; font-style: normal; }
+            color: #5c4400; border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size: 14px; font-style: normal; }
     .lock .btn { border: 2px solid #1f4d2b; color: #1f4d2b; background: #fff; text-decoration: none; font-weight: 700; border-radius: 8px;
                  padding: 6px 16px; min-height: 36px; display: inline-flex; align-items: center; }
     .mapcard .lock { width: 100%; }
+    #rot-table:not(.full) .dcol { display: none; }       /* sub-scores on demand: Show score details */
+    .rotbtns { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    @media (max-width: 720px) { #rot-details { display: none; } }   /* phones: each plan card has its own details */
+    .pass p { margin: 6px 0; }
     .credits-list { font-size: 12px; color: #52514e; line-height: 1.5; margin: 0; padding-left: 18px; }
     @media (max-width: 720px) {
       body { font-size: 16px; }
@@ -233,7 +237,7 @@
       <summary><h2 data-t="settings.heading"></h2></summary>
       <div id="settings"></div>
     </details>
-    <details class="card fold" id="fold-plans" data-desk="open">
+    <details class="card fold" id="fold-plans">
       <summary><h2 data-t="plans.heading"></h2></summary>
       <p class="note" id="plans-wait"></p>
       <table id="plans"></table>
@@ -241,7 +245,6 @@
   </section>
   <section>
     <div class="card best" id="best"></div>
-    <div class="card pass" id="pass"></div>
     <div id="status" class="statusline"></div>
     <div class="card" id="all-plans">
       <h2><span data-t="rot.heading"></span> <span id="conf"></span></h2>
@@ -253,7 +256,7 @@
       <div class="rotwrap"><table id="rot-table"></table></div>
       <div id="rot-cards" class="rotcards"></div>
       <div id="rot-lock"></div>
-      <p><button id="rot-more" class="more"></button></p>
+      <p class="rotbtns"><button id="rot-more" class="more"></button><button id="rot-details" class="link"></button></p>
       <details class="inner" id="fold-how">
         <summary data-t="how.heading"></summary>
         <p class="note" id="status-sum"></p>
@@ -262,6 +265,7 @@
         <p class="note" id="versions"></p>
       </details>
     </div>
+    <div class="card pass" id="pass"></div>
     <details class="card fold" id="fold-compare" data-desk="open">
       <summary><h2 data-t="compare.heading"></h2></summary>
       <p class="note" data-t="compare.note"></p>
@@ -274,14 +278,14 @@
         <div id="compare-chart"></div>
       </div>
     </details>
-    <details class="card fold" id="fold-sms" data-desk="open">
+    <details class="card fold" id="fold-sms">
       <summary><h2 data-t="sms.heading"></h2></summary>
       <p class="note" data-t="sms.note"></p>
       <p><a class="try-card" href="/simulator" target="_blank" rel="noopener" data-t="sms.try"></a></p>
       <div class="seg"><button id="sms-top" data-t="sms.for_top"></button><button id="sms-yours" data-t="sms.for_yours"></button></div>
       <div id="sms-out"></div>
     </details>
-    <details class="card fold" id="evidence" style="display:none" data-desk="open">
+    <details class="card fold" id="evidence" style="display:none">
       <summary><h2 data-t="evidence.heading"></h2></summary>
       <p class="note" id="ev-footprint"></p>
       <div id="ev-veg"></div>
@@ -289,7 +293,7 @@
       <div id="ev-rain"></div>
       <div id="ev-terrain"></div>
     </details>
-    <details class="card fold" id="fold-charts" data-desk="open">
+    <details class="card fold" id="fold-charts">
       <summary><h2 data-t="chart.title"></h2></summary>
       <div class="charthead"><span></span><button id="chart-toggle" class="link"></button></div>
       <div class="legend" id="rain-legend"></div>

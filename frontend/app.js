@@ -17,7 +17,7 @@ const COLORS = { power: "#2a78d6", imerg: "#eb6834", grid: "#e1e0d9", axis: "#c3
                  muted: "#898781", ink: "#0b0b0b", ink2: "#52514e" };
 const CONTROL = "Maize → Maize → Maize";
 
-let MORE = false;
+let MORE = false, DETAILS = false;
 let PACK = null, LANG = "en", ONLINE = false, MAP = null, SHOW_TABLE = false, RETRY = null;
 
 const $ = id => document.getElementById(id);
@@ -204,11 +204,8 @@ function renderWeights() {
     store(LS.weights, cur);
     renderRotations();  // local engine: instant, no network
   }));
-  if ($("weights-lock")) $("weights-lock").remove();
-  if (!hasPass()) {                     // plan updates are in the season pass
-    WEIGHTS.forEach(([k]) => { $(`w-${k}`).disabled = true; });
-    $("weights").insertAdjacentHTML("afterend", `<div id="weights-lock">${lockBox()}</div>`);
-  }
+  // plan updates are paid; one lock per card, so the plans' own lock box covers the sliders too (minimal)
+  $("fold-prio").style.display = hasPass() ? "" : "none";
 }
 
 // --- crop pictures --------------------------------------------------------------------------
@@ -260,8 +257,8 @@ function renderRotations() {
   const row = (r, cls = "") => {
     const s = r.scores.baseline;
     return `<tr class="${cls}"><td>${r.rank}</td><td>${cropTiles(r.rotation)}${esc(r.display)}</td><td class="num"><b>${f2(s.S)}</b></td>
-      ${E.TERMS.map(k => `<td class="num">${f2(s[k])}</td>`).join("")}
-      <td class="num">${f2(r.robustness.min_S)} <span class="note">${esc(t(`scenario.${r.robustness.scenario}`))}</span></td>
+      ${E.TERMS.map(k => `<td class="num dcol">${f2(s[k])}</td>`).join("")}
+      <td class="num dcol">${f2(r.robustness.min_S)} <span class="note">${esc(t(`scenario.${r.robustness.scenario}`))}</span></td>
       <td class="num ${r.dry_flag ? "flag" : ""}" title="${r.dry_flag ? esc(t("rot.flag_tip")) : ""}">${r.ranks.dry}</td>
       <td class="note">${esc(r.largest_penalty || "")}</td>
       <td><button class="save" data-rot="${r.rotation.join("|")}">${esc(t("plans.save"))}</button></td></tr>`;
@@ -269,8 +266,8 @@ function renderRotations() {
   // the column headings of this table stay in English in every language (team decision)
   const en = key => E.t(PACK, "en", key);
   $("rot-table").innerHTML = `<tr><th>${esc(en("rot.col.rank"))}</th><th>${esc(en("rot.col.rotation"))}</th>
-     <th>${esc(en("rot.col.score"))}</th>${E.TERMS.map(k => `<th>${esc(en(`term.${k}`))}</th>`).join("")}
-     <th>${esc(en("rot.col.worst"))}</th><th>${esc(en("rot.col.dry_rank"))}</th><th>${esc(en("rot.col.concern"))}</th><th></th></tr>` +
+     <th>${esc(en("rot.col.score"))}</th>${E.TERMS.map(k => `<th class="dcol">${esc(en(`term.${k}`))}</th>`).join("")}
+     <th class="dcol">${esc(en("rot.col.worst"))}</th><th>${esc(en("rot.col.dry_rank"))}</th><th>${esc(en("rot.col.concern"))}</th><th></th></tr>` +
     shown.map(r => row(r)).join("") + controls.map(r => row(r, "control")).join("");
   const card = (r, cls = "") => {
     const s = r.scores.baseline;
@@ -287,6 +284,8 @@ function renderRotations() {
   $("rot-more").textContent = MORE ? t("more.hide") : t("more.show");
   $("rot-more").style.display = paid && res.rows.length > 5 ? "" : "none";
   $("rot-lock").innerHTML = paid ? "" : lockBox();
+  $("rot-table").classList.toggle("full", DETAILS);
+  $("rot-details").textContent = DETAILS ? t("rot.details_hide") : t("rot.details_show");
   renderBest(res);
   renderPass();
   $("rot-note").textContent = t("rot.note") + " " + t("rot.raise", { steps: c.raise_it.map(x => x.step).join("; ") });
@@ -328,6 +327,7 @@ function initFolds() {
   $("fold-farm").addEventListener("toggle", () => { if ($("fold-farm").open && MAP) setTimeout(() => MAP.invalidateSize(), 60); });
   document.querySelectorAll("#jump a").forEach(a => a.addEventListener("click", jumpTo));
   $("rot-more").addEventListener("click", () => { MORE = !MORE; renderRotations(); });
+  $("rot-details").addEventListener("click", () => { DETAILS = !DETAILS; renderRotations(); });
 }
 
 function jumpTo(e) {
@@ -413,9 +413,7 @@ function renderPass() {
   // N8: price, what it unlocks, how it works; N10: the steps are on the card, not in a help page.
   el.innerHTML = `<h2>${esc(t("pass.heading"))}: ${esc(passPrice())}</h2>
     ${demo ? `<p class="demo" role="note">${esc(t("pass.demo"))}</p>` : ""}
-    <p>${esc(t("pass.what", { price: passPrice(), season: passSeasonText() }))}</p>
-    <p class="note">${esc(t("pass.steps", { season: passSeasonText() }))}</p>
-    <p class="note">${esc(t("pass.any_phone", { code: (load(LS.passInfo, null) || {}).ussd_code || "*384*2026#" }))}</p>
+    <p>${esc(t("pass.what", { season: passSeasonText(), code: (load(LS.passInfo, null) || {}).ussd_code || "*384*2026#" }))}</p>
     <label class="pphone">${esc(t("pass.phone"))}
       <input id="pass-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0772 123 456"
         aria-describedby="pass-hint pass-msg" value="${esc(load(LS.passPhone, ""))}"${waiting || PASS_BUSY ? " disabled" : ""}>
@@ -427,7 +425,8 @@ function renderPass() {
     </div>
     <p id="pass-msg" class="pmsg${waiting ? " busy" : ""}" role="status" aria-live="polite">${esc(offline && !waiting ? t("pass.offline") : PASS_MSG)}</p>
     ${waiting && sim ? `<p class="demo">${esc(t("pass.demo_waiting"))}</p>
-      <div class="bactions"><button id="pass-ok" class="save">Approve</button><button id="pass-no" class="more">Reject</button></div>` : ""}`;
+      <div class="bactions"><button id="pass-ok" class="save">Approve</button><button id="pass-no" class="more">Reject</button></div>` : ""}
+    <details class="inner"><summary>${esc(t("pass.how"))}</summary><p class="note">${esc(t("pass.steps", { season: passSeasonText() }))}</p></details>`;
   if ($("pass-pay")) $("pass-pay").addEventListener("click", payPass);
   if ($("pass-restore")) $("pass-restore").addEventListener("click", restorePass);
   if ($("pass-cancel")) $("pass-cancel").addEventListener("click", cancelPass);
