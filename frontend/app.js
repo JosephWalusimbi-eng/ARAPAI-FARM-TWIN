@@ -8,7 +8,8 @@ import * as E from "./engine.js";
 
 const LS = { lang: "farmtwin.lang", pack: "farmtwin.pack", settings: "farmtwin.settings",
              weights: "farmtwin.weights", plans: "farmtwin.plans", outbox: "farmtwin.outbox",
-             compare: "farmtwin.compare" };
+             compare: "farmtwin.compare", pass: "farmtwin.pass", passInfo: "farmtwin.passinfo",
+             passPhone: "farmtwin.passphone" };
 const COMPARE_COLORS = ["#2a78d6", "#eb6834", "#1baf7a"];  // categorical slots 1-3 (validated)
 const WEIGHTS = [["climate_suitability", "C"], ["water_resilience", "W"], ["soil_health", "H"],
                  ["rotation_compatibility", "K"], ["farmer_utility", "F"]];
@@ -184,6 +185,11 @@ function renderSettings() {
     renderAll();
   };
   ["s-prev", "s-type", "s-res"].forEach(id => $(id).addEventListener("change", save));
+  if (!hasPass()) {                     // plan updates are in the season pass
+    ["s-prev", "s-type", "s-res"].forEach(id => { $(id).disabled = true; });
+    if ($("s-reset")) $("s-reset").remove();
+    $("settings").insertAdjacentHTML("beforeend", lockBox());
+  }
   if ($("s-reset")) $("s-reset").addEventListener("click", () => { localStorage.removeItem(LS.settings); renderAll(); });
 }
 
@@ -198,6 +204,11 @@ function renderWeights() {
     store(LS.weights, cur);
     renderRotations();  // local engine: instant, no network
   }));
+  if ($("weights-lock")) $("weights-lock").remove();
+  if (!hasPass()) {                     // plan updates are in the season pass
+    WEIGHTS.forEach(([k]) => { $(`w-${k}`).disabled = true; });
+    $("weights").insertAdjacentHTML("afterend", `<div id="weights-lock">${lockBox()}</div>`);
+  }
 }
 
 // --- crop pictures --------------------------------------------------------------------------
@@ -242,8 +253,9 @@ function renderRotations() {
   $("rot-summary").textContent = t("rot.summary", {
     slots: m.slots.map(slot).join(", "), previous: m.previous_crop_name || "—", feasible: m.rotations_feasible,
     a_base: sc.baseline[0].P_mm, a_dry: sc.dry[0].P_mm, b_base: sc.baseline[1].P_mm, b_dry: sc.dry[1].P_mm });
-  const shown = res.rows.slice(0, MORE ? 10 : 5);
-  const controls = res.rows.filter(r => r.label === CONTROL && !shown.includes(r));
+  const paid = hasPass();
+  const shown = paid ? res.rows.slice(0, MORE ? 10 : 5) : res.rows.slice(0, 1);   // the full ranking is in the season pass
+  const controls = paid ? res.rows.filter(r => r.label === CONTROL && !shown.includes(r)) : [];
   const saved = new Set(load(LS.plans, []).map(p => p.rotation.join("|") + "|" + p.lang + "|" + JSON.stringify(p.weights)));
   const row = (r, cls = "") => {
     const s = r.scores.baseline;
@@ -273,8 +285,10 @@ function renderRotations() {
   };
   $("rot-cards").innerHTML = shown.map(r => card(r)).join("") + controls.map(r => card(r, "control")).join("");
   $("rot-more").textContent = MORE ? t("more.hide") : t("more.show");
-  $("rot-more").style.display = res.rows.length > 5 ? "" : "none";
+  $("rot-more").style.display = paid && res.rows.length > 5 ? "" : "none";
+  $("rot-lock").innerHTML = paid ? "" : lockBox();
   renderBest(res);
+  renderPass();
   $("rot-note").textContent = t("rot.note") + " " + t("rot.raise", { steps: c.raise_it.map(x => x.step).join("; ") });
   const v = m.versions;
   $("versions").textContent = `Engine ${v.engine} · rules ${v.rules} · crops ${v.crop_catalogue} · data ${v.data_pack}`;
@@ -325,12 +339,187 @@ function jumpTo(e) {
   if (el.id === "fold-farm" && MAP) setTimeout(() => MAP.invalidateSize(), 400);
 }
 
+// --- season pass: UGX 500 per farm per season on any phone, paid with MTN MoMo -------------
+// One price for every farmer: the same pass, tied to the phone number, also works on a basic phone
+// (USSD menu 2, answers by SMS). Free: the best plan, farm facts, climate charts, evidence. The pass unlocks the full ranking,
+// the scenario comparison, the farm map and plan updates (settings and priorities). A paid pass
+// is kept on the device, so the app stays unlocked offline for the rest of that season.
+
+let PASS_REF = null, PASS_MSG = "", PASS_BUSY = false, PASS_TIMER = null, PASS_FOR = "";
+// Design notes: Nielsen (N1-N10), Shneiderman's golden rules (S1-S8), Norman (signifiers, mapping, constraints, feedback).
+
+function passSeason() {                 // the season a pass covers: the first season the plan starts with
+  const now = new Date();
+  const [season, year] = E.nextSlots(PACK.engine.seasons, [now.getFullYear(), now.getMonth() + 1, now.getDate()])[0];
+  return { season, year, key: `${season}-${year}` };
+}
+function passSeasonText(s = passSeason()) {
+  return `${t("season.slot", { season: t(`season.${s.season}.short`), year: s.year })} (${seasonLabel(s.season, s.year)})`;
+}
+function passPrice() { return (load(LS.passInfo, null) || {}).price || "UGX 500"; }
+function hasPass() {
+  const p = load(LS.pass, null);
+  return !!(PACK && p && p.status === "SUCCESSFUL" && p.farm_id === PACK.farm.farm_id && p.season && p.season.key === passSeason().key);
+}
+// N6/S8: the lock says what it costs and for which season, right where the farmer meets it; Norman: one signifier, the same everywhere.
+function lockBox() {
+  return `<div class="lock"><span><span class="lockicon" aria-hidden="true"></span>${esc(t("pass.locked", { price: passPrice(), season: passSeasonText() }))}</span>
+    <a class="btn unlock" href="#pass">${esc(t("pass.unlock"))}</a></div>`;
+}
+// Norman (mapping): Unlock takes the farmer to the one thing to do next, the number field.
+document.addEventListener("click", e => {
+  const a = e.target.closest("a.unlock");
+  if (!a) return;
+  e.preventDefault();
+  $("pass").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => { if ($("pass-phone")) $("pass-phone").focus({ preventScroll: true }); }, 400);
+});
+// S2/N2: show the number the way Ugandans write it.
+function showPhone(p) {
+  const d = String(p || "").replace(/\D/g, "");
+  return d.length === 12 && d.startsWith("256") ? `0${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}` : (p || "");
+}
+// N5/S5: the same rule as the server, checked before anything is sent.
+function validPhone(v) {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.length === 10 && d.startsWith("0")) d = "256" + d.slice(1);
+  else if (d.length === 9 && d.startsWith("7")) d = "256" + d;
+  return d.length >= 11 && d.length <= 15 && !d.startsWith("0");
+}
+
+async function loadPassInfo() {
+  try {
+    const res = await fetchWithTimeout("/api/app/pass/info", 10000, { cache: "no-store" });
+    if (res.ok) store(LS.passInfo, await res.json());
+  } catch (e) { /* offline: keep the saved price */ }
+}
+
+function renderPass() {
+  const el = $("pass");
+  const paid = hasPass() ? load(LS.pass, null) : null;
+  if (paid) {                           // S4: closure, with a receipt the farmer can show
+    el.className = "card pass on";
+    el.innerHTML = `<b>${esc(t("pass.active", { season: passSeasonText() }))}</b>
+      <p class="note">${esc(t("pass.receipt", { price: passPrice(), phone: showPhone(paid.phone),
+        date: shortDate(paid.paid_at || paid.created_at), ref: String(paid.ref || "").slice(0, 8).toUpperCase() }))}</p>`;
+    return;
+  }
+  const sim = (load(LS.passInfo, null) || {}).momo_mode === "simulated";
+  const offline = !ONLINE || navigator.onLine === false;
+  const waiting = !!PASS_REF;
+  el.className = "card pass";
+  // N8: price, what it unlocks, how it works; N10: the steps are on the card, not in a help page.
+  el.innerHTML = `<h2>${esc(t("pass.heading"))}: ${esc(passPrice())}</h2>
+    <p>${esc(t("pass.what", { price: passPrice(), season: passSeasonText() }))}</p>
+    <p class="note">${esc(t("pass.steps", { season: passSeasonText() }))}</p>
+    <p class="note">${esc(t("pass.any_phone", { code: (load(LS.passInfo, null) || {}).ussd_code || "*384*2026#" }))}</p>
+    <label class="pphone">${esc(t("pass.phone"))}
+      <input id="pass-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0772 123 456"
+        aria-describedby="pass-hint pass-msg" value="${esc(load(LS.passPhone, ""))}"${waiting || PASS_BUSY ? " disabled" : ""}>
+      <span id="pass-hint" class="note">${esc(t("pass.phone_hint"))}</span></label>
+    <div class="bactions">
+      ${waiting ? `<button id="pass-cancel" class="more">${esc(t("pass.cancel"))}</button>`
+                : `<button id="pass-pay" class="save"${offline || PASS_BUSY ? " disabled" : ""}>${esc(PASS_BUSY ? t("pass.sending") : t("pass.pay", { price: passPrice() }))}</button>
+                   <button id="pass-restore" class="link"${offline || PASS_BUSY ? " disabled" : ""}>${esc(t("pass.restore"))}</button>`}
+    </div>
+    <p id="pass-msg" class="pmsg${waiting ? " busy" : ""}" role="status" aria-live="polite">${esc(offline && !waiting ? t("pass.offline") : PASS_MSG)}</p>
+    ${waiting && sim ? `<p class="note">Prototype: Mobile Money is simulated here. <button id="pass-ok" class="link">Approve (test PIN)</button> ·
+      <button id="pass-no" class="link">Reject</button></p>` : ""}`;
+  if ($("pass-pay")) $("pass-pay").addEventListener("click", payPass);
+  if ($("pass-restore")) $("pass-restore").addEventListener("click", restorePass);
+  if ($("pass-cancel")) $("pass-cancel").addEventListener("click", cancelPass);
+  if ($("pass-ok")) $("pass-ok").addEventListener("click", () => simDecide(true));
+  if ($("pass-no")) $("pass-no").addEventListener("click", () => simDecide(false));
+  $("pass-phone").addEventListener("keydown", e => { if (e.key === "Enter" && $("pass-pay")) payPass(); });   // N7
+}
+
+function passMsg(text) { PASS_MSG = text; if ($("pass-msg")) $("pass-msg").textContent = text; }
+
+function passPhone() {
+  const v = ($("pass-phone").value || "").trim();
+  store(LS.passPhone, v);               // S8: remembered for next season
+  return v;
+}
+
+function passGranted(p) {
+  store(LS.pass, p);
+  PASS_REF = null; PASS_MSG = ""; PASS_BUSY = false;
+  clearTimeout(PASS_TIMER);
+  MORE = false;
+  renderAll();
+  toast(t("pass.active", { season: passSeasonText() }));
+}
+
+async function payPass() {
+  const phone = passPhone();
+  if (!validPhone(phone)) { passMsg(t("pass.bad_phone")); $("pass-phone").focus(); return; }   // N9: cause + fix
+  if (navigator.onLine === false) { passMsg(t("pass.offline")); return; }
+  PASS_BUSY = true; PASS_MSG = ""; renderPass();          // N1: visible at once, button can't be pressed twice
+  try {
+    const res = await fetchWithTimeout("/api/app/pass", 20000, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, lang: LANG }) });
+    const body = await res.json().catch(() => ({}));
+    PASS_BUSY = false;
+    if (!res.ok) { PASS_MSG = res.status === 422 ? t("pass.bad_phone") : t("pass.error"); renderPass(); return; }   // N9: no server text
+    PASS_REF = body.ref; PASS_FOR = body.phone;
+    PASS_MSG = t("pass.waiting", { price: passPrice(), phone: showPhone(body.phone) });
+    renderPass();
+    pollPass(0);
+  } catch (e) { PASS_BUSY = false; PASS_MSG = navigator.onLine === false ? t("pass.offline") : t("pass.error"); renderPass(); }
+}
+
+async function pollPass(n) {
+  clearTimeout(PASS_TIMER);
+  if (!PASS_REF) return;
+  if (n > 60) { PASS_REF = null; PASS_MSG = t("pass.timeout"); renderPass(); return; }   // about 3 minutes
+  const ref = PASS_REF;
+  try {
+    const res = await fetchWithTimeout(`/api/app/pass/${encodeURIComponent(ref)}`, 15000);
+    const p = await res.json();
+    if (ref !== PASS_REF) return;       // cancelled meanwhile
+    if (res.ok && p.status === "SUCCESSFUL") { passGranted(p); return; }
+    if (res.ok && ["FAILED", "REJECTED", "TIMEOUT"].includes(p.status)) { PASS_REF = null; PASS_MSG = t("pass.failed"); renderPass(); return; }
+  } catch (e) { /* try again */ }
+  PASS_TIMER = setTimeout(() => pollPass(n + 1), 3000);
+}
+
+// N3/S6/S7: the farmer can always step back; no money moves without their PIN on the phone.
+function cancelPass() {
+  clearTimeout(PASS_TIMER);
+  PASS_REF = null; PASS_MSG = t("pass.cancelled");
+  renderPass();
+}
+
+async function simDecide(approve) {
+  if (!PASS_REF) return;
+  try {
+    await fetchWithTimeout(`/api/sim/momo/${encodeURIComponent(PASS_REF)}`, 15000, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve }) });
+  } catch (e) { /* the poll reports the result */ }
+  pollPass(0);
+}
+
+async function restorePass() {
+  const phone = passPhone();
+  if (!validPhone(phone)) { passMsg(t("pass.bad_phone")); $("pass-phone").focus(); return; }
+  try {
+    const res = await fetchWithTimeout(`/api/app/pass/active?phone=${encodeURIComponent(phone)}`, 15000);
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.pass && body.pass.farm_id === PACK.farm.farm_id) passGranted(body.pass);
+    else passMsg(res.status === 422 ? t("pass.bad_phone") : t("pass.not_found"));
+  } catch (e) { passMsg(navigator.onLine === false ? t("pass.offline") : t("pass.error")); }
+}
+
 // --- compare: the farmer's own plan vs the top recommendation vs maize every season ------
 
 function yourPlan() { return load(LS.compare, ["maize", "beans", "groundnut"]); }
 
 function renderCompare() {
   if (!LAST) return;
+  const paid = hasPass();
+  $("compare-body").style.display = paid ? "" : "none";
+  $("compare-lock").innerHTML = paid ? "" : lockBox();
+  if (!paid) return;                    // the scenario comparison is in the season pass
   const crops = Object.keys(PACK.engine.crops), plan = yourPlan();
   const slots = LAST.meta.slots;
   const slotName = s => t("season.slot", { season: t(`season.${s.season}.short`), year: s.year });
@@ -699,6 +888,7 @@ function loadLeaflet() {
 async function renderMap() {
   const { latitude: lat, longitude: lon } = PACK.farm.location;
   if (MAP) return;
+  if (!hasPass()) { $("map").innerHTML = `<div class="mapcard">${lockBox()}</div>`; return; }   // the map is in the season pass
   try {
     const L = await loadLeaflet();
     $("map").innerHTML = "";
@@ -731,6 +921,8 @@ async function main() {
   if (PACK) renderAll();                // show saved data at once, even with no network
   else $("status").textContent = "Loading NASA data…";
   await refreshPack();                  // then try for fresh data
+  await loadPassInfo();                 // the season pass price and payment mode
+  if (PACK) renderPass();
   syncPlans();
 }
 main().catch(e => { $("status").innerHTML = `<span class="err">${esc(e)}</span>`; });

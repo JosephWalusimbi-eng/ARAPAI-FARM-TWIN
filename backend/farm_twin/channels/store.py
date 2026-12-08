@@ -74,3 +74,12 @@ def set_phone_lang(phone: str, lang: str) -> None:
     def put(phones):
         phones.setdefault(phone, {"farm_id": config.PILOT_FARM["farm_id"]})["lang"] = lang
     update("phones", {}, put)
+
+
+def set_phone_previous_crop(phone: str, crop: str) -> None:
+    """Last season's crop as the farmer reported it from the phone (season pass: plan updates)."""
+    phone = normalize_phone(phone)
+
+    def put(phones):
+        phones.setdefault(phone, {"farm_id": config.PILOT_FARM["farm_id"], "lang": "en"})["previous_crop"] = crop
+    update("phones", {}, put)

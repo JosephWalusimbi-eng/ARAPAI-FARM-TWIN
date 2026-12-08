@@ -110,6 +110,7 @@ SMS_SENDER = os.environ.get("SMS_SENDER", "ARAPAI")
 # USSD code chosen by the team (12 Nov 2026). In production it is a channel on a licensed
 # aggregator's shared code (UCC rules); the final assignment depends on availability.
 USSD_CODE = os.environ.get("USSD_CODE", "*384*2026#")
-# Price of the paid "3-season plan by SMS" service: UGX 500, agreed 12 Nov 2026.
-PLAN_PRICE_AMOUNT = os.environ.get("PLAN_PRICE_AMOUNT", "500")
-PLAN_PRICE_CURRENCY = os.environ.get("PLAN_PRICE_CURRENCY", "UGX")
+# The season pass: one price on every phone (USSD, SMS and the smartphone app), per farm per season,
+# tied to the phone number. UGX 500, agreed 8 Dec 2026 (replaces the UGX 500 per-SMS plan of 12 Nov).
+SEASON_PASS_AMOUNT = os.environ.get("SEASON_PASS_AMOUNT", "500")
+SEASON_PASS_CURRENCY = os.environ.get("SEASON_PASS_CURRENCY", "UGX")

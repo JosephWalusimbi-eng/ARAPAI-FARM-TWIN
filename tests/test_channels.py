@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from farm_twin import config, i18n, power  # noqa: E402
-from farm_twin.channels import advice, momo, orders, sms_gateway, store, ussd  # noqa: E402
+from farm_twin.channels import advice, momo, sms_gateway, store, ussd  # noqa: E402
 from test_power_and_climate import synthetic_power_response  # noqa: E402
 
 PHONE = "+256770000001"
@@ -49,38 +49,13 @@ def test_main_menu_and_free_screens():
 def test_language_choice_sticks_to_the_phone():
     assert dial("5").startswith("CON 1. English")
     assert dial("5*3").startswith("END ") and dial("5*3").endswith("Kiswahili.")
-    assert dial("").startswith("CON ARAPAI FARM TWIN\n1. Ushauri wa msimu ujao")
-    assert dial("", phone="+256770000002").startswith("CON ARAPAI FARM TWIN\n1. Next season")
+    sw_help = i18n.t("sw", "ussd.help", code=config.USSD_CODE)
+    assert sw_help != i18n.t("en", "ussd.help", code=config.USSD_CODE)
+    assert dial("6") == "END " + sw_help
+    assert dial("6", phone="+256770000002").startswith("END ARAPAI FARM TWIN uses NASA")
 
 
-def test_paid_plan_approved_sends_plan_once():
-    assert dial("2").startswith("CON Full 3-season plan by SMS: UGX 500")
-    assert dial("2*1").startswith("END Check your phone and approve")
-    pend = momo.SimulatedMomo().pending(store.msisdn(PHONE))
-    assert len(pend) == 1 and pend[0]["amount"] == "500" and pend[0]["currency"] == "UGX"
-    ref = pend[0]["ref"]
-    assert orders.check(ref)["status"] == "PENDING" and not sms_gateway.inbox(PHONE)
-    momo.SimulatedMomo().decide(ref, approve=True)
-    order = orders.check(ref)
-    assert order["status"] == "SUCCESSFUL" and order["fulfilled_at"]
-    inbox = sms_gateway.inbox(PHONE)
-    assert len(inbox) == 1 and inbox[0]["text"].startswith("Payment received: UGX 500.")
-    assert "ARAPAI FARM TWIN plan" in inbox[0]["text"] and inbox[0]["encoding"] == "GSM-7"
-    orders.check(ref)  # checking again must not send again
-    assert len(sms_gateway.inbox(PHONE)) == 1
-
-
-def test_rejected_and_sandbox_test_numbers_get_a_no_charge_sms():
-    dial("2*1")
-    ref = momo.SimulatedMomo().pending(store.msisdn(PHONE))[0]["ref"]
-    momo.SimulatedMomo().decide(ref, approve=False)
-    assert orders.check(ref)["status"] == "REJECTED"
-    assert "No money was taken" in sms_gateway.inbox(PHONE)[0]["text"]
-    failed = "+46733123450"  # MTN sandbox test number: always FAILED
-    dial("2*1", phone=failed)
-    order = next(o for o in store.load("orders", {}).values() if o["phone"] == failed)
-    assert orders.check(order["ref"])["status"] == "FAILED"
-    assert momo.SimulatedMomo().pending("46733123450") == []
+# Paying, the welcome SMS and the pass-holder menus: tests/test_season_pass.py
 
 
 @pytest.mark.parametrize("lang", ["en", "lg", "sw", "teo"])
@@ -95,7 +70,7 @@ def test_every_screen_fits_ussd_limit(lang, monkeypatch):
 def test_inbound_sms_keywords():
     assert ussd.handle_sms(PHONE, "lang lg").endswith(": Luganda.")      # confirmation is sent in the new language
     assert "PLAN" in ussd.handle_sms(PHONE, "hello")  # help text in Luganda still names the keywords
-    assert ussd.handle_sms(PHONE, "PLAN").startswith("Kebera essimu yo")
+    assert ussd.handle_sms(PHONE, "PLAN") == i18n.t("lg", "ussd.pass_started", price="UGX 500")
     assert ussd.handle_sms(PHONE, "   ") is None
 
 
@@ -110,8 +85,8 @@ def test_africas_talking_callbacks_over_http():
     ref = client.get(f"/api/sim/momo/pending?phone={PHONE}").json()["pending"][0]["ref"]
     assert client.post(f"/api/sim/momo/{ref}", json={"approve": True}).json()["status"] == "SUCCESSFUL"
     msgs = client.get(f"/api/sim/sms?phone={PHONE}").json()["messages"]
-    assert msgs and msgs[0]["text"].startswith("Payment received")
-    assert client.get(f"/api/payments/{ref}").json()["fulfilled_at"]
+    assert msgs and msgs[0]["text"].startswith("Season pass ")
+    assert client.get(f"/api/payments/{ref}").json()["paid_at"]
     assert client.post("/sms/incoming", data={"from": PHONE, "to": "FARMTWIN", "text": "HELP"}).status_code == 200
     assert client.get("/simulator").status_code == 200
     assert client.post("/ussd", data={"text": ""}).status_code == 400

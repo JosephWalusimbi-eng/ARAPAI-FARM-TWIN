@@ -127,13 +127,33 @@ Maize → Maize → Maize is always included as the control.
 
 All tunable constants are in `engine.EngineParams`; crop values are in `crops.py`.
 
-## Basic phones: USSD, SMS and MTN MoMo
+## Season pass: one price on every phone (USSD, SMS, MTN MoMo, smartphone)
+
+Every farmer pays the same: **UGX 500 per farm per season**, paid with MTN Mobile Money, on any phone.
+The pass belongs to the phone number, so a household with a basic phone and a smartphone pays once.
+The best plan stays free everywhere (USSD menu 1, the app's top card), as do rain and soil.
+
+| The pass gives | Smartphone app | Basic phone (USSD menu 2, answers by SMS) |
+|---|---|---|
+| The plan, kept | Saved plans | Welcome SMS with receipt and plan; resent free any time |
+| Full ranking | All plans | 2nd and 3rd best plans |
+| Scenario comparison | Dry, wet, hot side by side | What to plant if the rains are poor |
+| Plan updates | Farm settings and priorities | "What I planted last" gives a new plan |
+| Farm map | Yes | Not possible by SMS |
+| Planting reminder | SMS | SMS |
+
+A pass covers the next planting season (for example Season A 2027); `seasonpass.py` has the rules.
+A farmer is never charged twice: a pass already paid on any phone, or a request still waiting on the
+phone, is returned instead of a new charge. Run `python scripts/send_reminders.py` daily (cron) for the
+planting reminder, sent 14 days or fewer before the season starts.
 
 Open http://127.0.0.1:8000/simulator: a phone that dials the ARAPAI FARM TWIN USSD code, gets the
-menus in the farmer's language, pays for the full plan with MTN MoMo and receives it by SMS.
-The backend speaks the Africa's Talking callback format (`POST /ussd`, `POST /sms/incoming`).
+menus in the farmer's language, buys the season pass with MTN MoMo and receives the SMS.
+The backend speaks the Africa's Talking callback format (`POST /ussd`, `POST /sms/incoming`); the app
+uses `GET /api/app/pass/info`, `POST /api/app/pass`, `GET /api/app/pass/{ref}` and `GET /api/app/pass/active?phone=`.
 SMS and MoMo are simulated by default; set `SMS_GATEWAY=africastalking` (+ `AT_USERNAME`,
 `AT_API_KEY`) or `MOMO_MODE=sandbox` (+ `MOMO_SUBSCRIPTION_KEY`) in `.env` to use the real sandboxes.
+`SEASON_PASS_AMOUNT` changes the price.
 
 ## Offline-first
 
@@ -184,4 +204,4 @@ The small crop pictures in `frontend/crops/` are cropped copies of openly licens
 ## AI assistance (NASA Space Apps disclosure)
 
 The idea, challenge choice, pilot farm and product decisions are the team's. Claude (Anthropic), through Claude Code, was used as a
-Super Intelligence (SI) tool to help write and test the software and the documentation. The Luganda, Kiswahili and Ateso text is machine-translated by Sunbird AI (Sunflower), our primary translator. Sunbird's own language tiers rate its understanding of Luganda and Kiswahili as "Good" and of Ateso as "Moderate", so native speakers on our team review every language, Ateso most carefully: Joshua Benjamin Ssentongo (Luganda), Juliana Akello (Kiswahili) and Geresem Ogwapit (Ateso).
+Super Intelligence (SI) tool to help write and test the software. The Luganda, Kiswahili and Ateso text is machine-translated by Sunbird AI (Sunflower), our primary translator. Sunbird's own language tiers rate its understanding of Luganda and Kiswahili as "Good" and of Ateso as "Moderate", so native speakers on our team review every language, Ateso most carefully: Joshua Benjamin Ssentongo (Luganda), Juliana Akello (Kiswahili) and Geresem Ogwapit (Ateso).
