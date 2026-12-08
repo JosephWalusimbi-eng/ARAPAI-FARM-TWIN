@@ -131,7 +131,7 @@ All tunable constants are in `engine.EngineParams`; crop values are in `crops.py
 
 Every farmer pays the same for **full season advice**: **UGX 500 per farm per season**, paid with MTN Mobile Money, on any phone.
 The payment belongs to the phone number, so a household with a basic phone and a smartphone pays once.
-The best plan stays free everywhere (USSD menu 1, the app's top card), as do rain and soil.
+The best plan stays free everywhere (USSD menu 1, the app's top card), as do rain, soil and the app's farm map.
 
 | Full season advice gives | Smartphone app | Basic phone (USSD menu 2, answers by SMS) |
 |---|---|---|
@@ -139,7 +139,6 @@ The best plan stays free everywhere (USSD menu 1, the app's top card), as do rai
 | Full ranking | All plans | 2nd and 3rd best plans |
 | Scenario comparison | Dry, wet, hot side by side | What to plant if the rains are poor |
 | Plan updates | Farm settings and priorities | "What I planted last" gives a new plan |
-| Farm map | Yes | Not possible by SMS |
 | Planting reminder | SMS | SMS |
 
 It covers the next planting season (for example Season A 2027); `seasonpass.py` has the rules.

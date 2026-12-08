@@ -342,7 +342,7 @@ function jumpTo(e) {
 // --- season pass: UGX 500 per farm per season on any phone, paid with MTN MoMo -------------
 // One price for every farmer: the same pass, tied to the phone number, also works on a basic phone
 // (USSD menu 2, answers by SMS). Free: the best plan, farm facts, climate charts, evidence. The pass unlocks the full ranking,
-// the scenario comparison, the farm map and plan updates (settings and priorities). A paid pass
+// the scenario comparison and plan updates (settings and priorities); the farm map is free. A paid pass
 // is kept on the device, so the app stays unlocked offline for the rest of that season.
 
 let PASS_REF = null, PASS_MSG = "", PASS_BUSY = false, PASS_TIMER = null, PASS_FOR = "";
@@ -354,7 +354,7 @@ function passSeason() {                 // the season a pass covers: the first s
   return { season, year, key: `${season}-${year}` };
 }
 function passSeasonText(s = passSeason()) {
-  return `${t("season.slot", { season: t(`season.${s.season}.short`), year: s.year })} (${seasonLabel(s.season, s.year)})`;
+  return seasonLabel(s.season, s.year);   // "Mar-Jun 2027", as on the USSD and SMS screens (consistency)
 }
 function passPrice() { return (load(LS.passInfo, null) || {}).price || "UGX 500"; }
 function hasPass() {
@@ -892,7 +892,6 @@ function loadLeaflet() {
 async function renderMap() {
   const { latitude: lat, longitude: lon } = PACK.farm.location;
   if (MAP) return;
-  if (!hasPass()) { $("map").innerHTML = `<div class="mapcard">${lockBox()}</div>`; return; }   // the map is in the season pass
   try {
     const L = await loadLeaflet();
     $("map").innerHTML = "";

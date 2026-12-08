@@ -160,7 +160,7 @@ def test_pass_screens_fit_the_ussd_limit(lang):
 def test_pass_over_http():
     c = TestClient(app)
     info = c.get("/api/app/pass/info").json()
-    assert info["price"] == "UGX 500" and set(info["unlocks"]) == {"full_ranking", "scenario_comparison", "map", "plan_updates"}
+    assert info["price"] == "UGX 500" and set(info["unlocks"]) == {"full_ranking", "scenario_comparison", "plan_updates"}
     assert c.post("/api/app/pass", json={"phone": ""}).status_code == 422
     p = c.post("/api/app/pass", json={"phone": PHONE, "lang": "lg"}).json()
     assert p["channel"] == "app" and c.get("/api/app/pass/active", params={"phone": PHONE}).json()["pass"] is None

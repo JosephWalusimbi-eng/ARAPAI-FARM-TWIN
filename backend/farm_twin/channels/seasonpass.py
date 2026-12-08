@@ -2,13 +2,12 @@
 
 Fair access: a basic phone and a smartphone pay the same, once a season, and the pass belongs to the
 phone NUMBER, so a household that has both pays once. Free on every phone: the best plan (USSD menu 1,
-the app's top card), rain and soil. The pass adds, for the season it was bought for:
+the app's top card), rain and soil; in the app also the farm map. The pass adds, for the season it was bought for:
 
   smartphone app            basic phone (USSD menu 2, answers sent by SMS)
   full ranking              "Other good plans": the 2nd and 3rd best plans
   dry / wet / hot compare   "If rains are poor": the safest plan in a dry year
   plan updates (settings)   "What I planted last": a new plan for that previous crop
-  farm map                  -- (a map cannot be sent by SMS)
   both: the plan by SMS when paid (a receipt), resent free any time, and a planting reminder
 
 A pass covers one planting season: the first season slot the engine plans for (engine.next_slots),
@@ -59,7 +58,7 @@ def season_start(season: dict) -> dt.date:
 def info(today: dt.date | None = None) -> dict:
     return {"amount": config.SEASON_PASS_AMOUNT, "currency": config.SEASON_PASS_CURRENCY, "price": price_text(),
             "season": current_season(today), "momo_mode": config.MOMO_MODE, "ussd_code": config.USSD_CODE,
-            "unlocks": ["full_ranking", "scenario_comparison", "map", "plan_updates"]}
+            "unlocks": ["full_ranking", "scenario_comparison", "plan_updates"]}
 
 
 def normalize_phone(phone: str) -> str:
